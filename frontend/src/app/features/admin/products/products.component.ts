@@ -9,7 +9,7 @@ import { CategoryService } from '../../../core/services/category.service';
   templateUrl: './products.component.html',
   styleUrls: []
 })
-public class AdminProductsComponent implements OnInit {
+export class AdminProductsComponent implements OnInit {
   products: any[] = [];
   categories: any[] = [];
   subcategories: any[] = [];

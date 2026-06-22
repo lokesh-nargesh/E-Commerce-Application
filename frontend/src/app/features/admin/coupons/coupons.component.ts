@@ -8,7 +8,7 @@ import { CouponService } from '../../../core/services/coupon.service';
   templateUrl: './coupons.component.html',
   styleUrls: []
 })
-public class AdminCouponsComponent implements OnInit {
+export class AdminCouponsComponent implements OnInit {
   coupons: any[] = [];
   loading: boolean = false;
   

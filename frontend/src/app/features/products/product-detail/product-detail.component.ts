@@ -11,7 +11,7 @@ import { AuthService } from '../../../core/services/auth.service';
   templateUrl: './product-detail.component.html',
   styleUrls: []
 })
-public class ProductDetailComponent implements OnInit {
+export class ProductDetailComponent implements OnInit {
   product: any = null;
   reviews: any[] = [];
   quantity: number = 1;

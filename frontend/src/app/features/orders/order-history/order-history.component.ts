@@ -8,7 +8,7 @@ import { OrderService } from '../../../core/services/order.service';
   templateUrl: './order-history.component.html',
   styleUrls: []
 })
-public class OrderHistoryComponent implements OnInit {
+export class OrderHistoryComponent implements OnInit {
   orders: any[] = [];
   loading: boolean = false;
   

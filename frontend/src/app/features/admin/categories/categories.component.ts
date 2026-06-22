@@ -8,7 +8,7 @@ import { CategoryService } from '../../../core/services/category.service';
   templateUrl: './categories.component.html',
   styleUrls: []
 })
-public class AdminCategoriesComponent implements OnInit {
+export class AdminCategoriesComponent implements OnInit {
   categories: any[] = [];
   selectedCategory: any = null;
   subcategories: any[] = [];

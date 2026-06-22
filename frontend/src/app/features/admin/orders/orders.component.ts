@@ -7,7 +7,7 @@ import { OrderService } from '../../../core/services/order.service';
   templateUrl: './orders.component.html',
   styleUrls: []
 })
-public class AdminOrdersComponent implements OnInit {
+export class AdminOrdersComponent implements OnInit {
   orders: any[] = [];
   selectedOrder: any = null;
   loading: boolean = false;
