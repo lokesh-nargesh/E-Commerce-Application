@@ -1,0 +1,227 @@
+<app-navbar></app-navbar>
+
+<div class="container py-5 animate-fade-in-up">
+  <div class="row">
+    <!-- Left: Profile Sidebar tabs navigation -->
+    <div class="col-lg-3 mb-4">
+      <mat-card class="premium-card p-3 shadow-sm bg-white">
+        <div class="text-center pb-3 border-bottom mb-3" *ngIf="currentUser">
+          <div class="rounded-circle bg-primary-light d-flex align-items-center justify-content-center mx-auto mb-2 text-primary fw-bold fs-3" style="width: 70px; height: 70px;">
+            {{ currentUser.name.charAt(0) }}
+          </div>
+          <h2 class="fs-5 fw-bold mb-0 text-dark">{{ currentUser.name }}</h2>
+          <span class="small text-muted">{{ currentUser.email }}</span>
+        </div>
+
+        <div class="d-flex flex-column gap-1">
+          <button mat-button class="text-start py-2 w-100" 
+                  [ngClass]="{'bg-primary bg-opacity-10 text-primary fw-bold': activeTab === 'details'}" 
+                  (click)="activeTab = 'details'">
+            <mat-icon class="me-2">person</mat-icon> Profile Details
+          </button>
+          <button mat-button class="text-start py-2 w-100" 
+                  [ngClass]="{'bg-primary bg-opacity-10 text-primary fw-bold': activeTab === 'addresses'}" 
+                  (click)="activeTab = 'addresses'">
+            <mat-icon class="me-2">location_on</mat-icon> Shipping Addresses
+          </button>
+          <button mat-button class="text-start py-2 w-100" 
+                  [ngClass]="{'bg-primary bg-opacity-10 text-primary fw-bold': activeTab === 'notifications'}" 
+                  (click)="activeTab = 'notifications'">
+            <mat-icon class="me-2">notifications</mat-icon> System Alerts
+          </button>
+        </div>
+      </mat-card>
+    </div>
+
+    <!-- Right: Tab Panels -->
+    <div class="col-lg-9">
+      <!-- Tab 1: Profile Details -->
+      <div *ngIf="activeTab === 'details'">
+        <mat-card class="premium-card p-4 shadow-sm bg-white">
+          <h2 class="fs-4 fw-bold text-secondary mb-4 border-bottom pb-2">Profile Details</h2>
+          <form [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <mat-form-field appearance="outline" class="w-100">
+                  <mat-label>Full Name</mat-label>
+                  <input matInput formControlName="name" required>
+                  <mat-icon matSuffix class="text-muted">person</mat-icon>
+                </mat-form-field>
+              </div>
+              <div class="col-md-6 mb-3">
+                <mat-form-field appearance="outline" class="w-100">
+                  <mat-label>Email Address (Cannot change)</mat-label>
+                  <input matInput formControlName="email">
+                  <mat-icon matSuffix class="text-muted">lock_outline</mat-icon>
+                </mat-form-field>
+              </div>
+            </div>
+            <div class="mb-4">
+              <mat-form-field appearance="outline" class="w-100" style="max-width: 350px;">
+                <mat-label>Mobile Number</mat-label>
+                <input matInput formControlName="mobileNumber" required>
+                <mat-icon matSuffix class="text-muted">phone</mat-icon>
+                <mat-error *ngIf="profileForm.get('mobileNumber')?.hasError('pattern')">Please enter a valid 10-digit number</mat-error>
+              </mat-form-field>
+            </div>
+
+            <button mat-raised-button 
+                    color="primary" 
+                    type="submit" 
+                    [disabled]="profileForm.invalid || savingProfile" 
+                    class="py-2 px-4 gradient-primary">
+              <span *ngIf="!savingProfile">Save Profile Changes</span>
+              <mat-spinner diameter="24" *ngIf="savingProfile" class="mx-auto"></mat-spinner>
+            </button>
+          </form>
+        </mat-card>
+      </div>
+
+      <!-- Tab 2: Shipping Addresses -->
+      <div *ngIf="activeTab === 'addresses'">
+        <mat-card class="premium-card p-4 shadow-sm bg-white">
+          <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
+            <h2 class="fs-4 fw-bold text-secondary mb-0">My Shipping Addresses</h2>
+            <button mat-raised-button color="accent" (click)="showAddressForm = !showAddressForm; editingAddressId = null;" *ngIf="!showAddressForm">
+              Add New Address
+            </button>
+            <button mat-button color="warn" (click)="resetAddressForm()" *ngIf="showAddressForm">
+              Cancel
+            </button>
+          </div>
+
+          <!-- Add/Edit Form -->
+          <div class="card p-3 bg-light border-0 mb-4" *ngIf="showAddressForm">
+            <h3 class="fs-6 fw-bold mb-3 text-secondary">{{ editingAddressId ? 'Edit Address' : 'New Address' }}</h3>
+            <form [formGroup]="addressForm" (ngSubmit)="saveAddress()">
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>House/Flat/Shop Number</mat-label>
+                    <input matInput formControlName="houseNumber" required>
+                  </mat-form-field>
+                </div>
+                <div class="col-md-6 mb-3">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>Street name / Locality</mat-label>
+                    <input matInput formControlName="street" required>
+                  </mat-form-field>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>Landmark (Optional)</mat-label>
+                    <input matInput formControlName="landmark">
+                  </mat-form-field>
+                </div>
+                <div class="col-md-6 mb-3">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>Pincode (6 digits)</mat-label>
+                    <input matInput formControlName="pincode" required>
+                  </mat-form-field>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>City</mat-label>
+                    <input matInput formControlName="city" required>
+                  </mat-form-field>
+                </div>
+                <div class="col-md-6 mb-3">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>State</mat-label>
+                    <input matInput formControlName="state" required>
+                  </mat-form-field>
+                </div>
+              </div>
+              <div class="mb-3">
+                <mat-checkbox formControlName="isDefault">Set as Default Delivery Address</mat-checkbox>
+              </div>
+
+              <button mat-raised-button color="primary" type="submit" [disabled]="addressForm.invalid" class="w-100 py-2">
+                {{ editingAddressId ? 'Update Address' : 'Save Address' }}
+              </button>
+            </form>
+          </div>
+
+          <!-- Address listing -->
+          <div *ngIf="!showAddressForm">
+            <div class="text-center py-4" *ngIf="addresses.length === 0">
+              <mat-icon class="text-muted">location_on</mat-icon>
+              <p class="text-muted">No saved shipping addresses. Click Add New Address to add one.</p>
+            </div>
+
+            <div class="row g-3" *ngIf="addresses.length > 0">
+              <div class="col-md-6" *ngFor="let addr of addresses">
+                <div class="border rounded p-3 bg-white h-100 d-flex flex-column justify-content-between">
+                  <div>
+                    <div class="fw-bold text-dark d-flex align-items-center justify-content-between">
+                      <span>{{ addr.houseNumber }}, {{ addr.street }}</span>
+                      <span class="badge-custom badge-info" *ngIf="addr.isDefault">Default</span>
+                    </div>
+                    <div class="small text-muted" *ngIf="addr.landmark">Landmark: {{ addr.landmark }}</div>
+                    <div class="small text-muted mb-3">{{ addr.city }}, {{ addr.state }} - {{ addr.pincode }}</div>
+                  </div>
+                  
+                  <div class="d-flex justify-content-end gap-2 border-top pt-2 mt-auto">
+                    <button mat-icon-button color="primary" (click)="editAddress(addr)" matTooltip="Edit">
+                      <mat-icon style="font-size: 20px;">edit</mat-icon>
+                    </button>
+                    <button mat-icon-button color="warn" (click)="deleteAddress(addr.id)" matTooltip="Delete">
+                      <mat-icon style="font-size: 20px;">delete</mat-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </mat-card>
+      </div>
+
+      <!-- Tab 3: System Alerts -->
+      <div *ngIf="activeTab === 'notifications'">
+        <mat-card class="premium-card p-4 shadow-sm bg-white">
+          <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
+            <h2 class="fs-4 fw-bold text-secondary mb-0">System Alerts & Notifications</h2>
+            <button mat-raised-button color="accent" (click)="markAllAsRead()" *ngIf="notifications.length > 0">
+              Mark All Read
+            </button>
+          </div>
+
+          <div class="text-center py-4" *ngIf="notifications.length === 0">
+            <mat-icon class="text-muted">notifications_off</mat-icon>
+            <p class="text-muted">You have no notification alerts logs.</p>
+          </div>
+
+          <div class="d-flex flex-column gap-3" *ngIf="notifications.length > 0">
+            <div class="p-3 border rounded bg-light d-flex align-items-start gap-3 position-relative" 
+                 [ngClass]="{'border-primary bg-primary bg-opacity-5': !n.readStatus}"
+                 *ngFor="let n of notifications">
+              <mat-icon class="mt-1" [ngClass]="{'text-primary': !n.readStatus, 'text-muted': n.readStatus}">
+                {{ n.readStatus ? 'notifications' : 'notifications_active' }}
+              </mat-icon>
+              
+              <div class="flex-grow-1">
+                <p class="mb-1 text-secondary" [ngClass]="{'fw-bold': !n.readStatus}">{{ n.message }}</p>
+                <div class="small text-muted">{{ n.createdDate | date: 'medium' }}</div>
+              </div>
+
+              <button mat-icon-button 
+                      color="primary" 
+                      *ngIf="!n.readStatus"
+                      (click)="markAsRead(n.id)" 
+                      class="position-absolute end-0 top-0 mt-2 me-2"
+                      matTooltip="Mark as Read">
+                <mat-icon style="font-size: 18px;">done</mat-icon>
+              </button>
+            </div>
+          </div>
+        </mat-card>
+      </div>
+    </div>
+  </div>
+</div>
+
+<app-footer></app-footer>

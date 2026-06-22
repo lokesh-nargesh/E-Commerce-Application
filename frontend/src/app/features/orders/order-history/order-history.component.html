@@ -1,0 +1,175 @@
+<app-navbar></app-navbar>
+
+<div class="container py-5 animate-fade-in-up">
+  <div class="row">
+    <!-- Left: Orders List -->
+    <div class="col-lg-7 mb-4">
+      <h1 class="fs-4 fw-bold text-secondary mb-4">My Purchase History</h1>
+
+      <!-- Loader -->
+      <div class="text-center py-5" *ngIf="loading">
+        <mat-spinner diameter="50" class="mx-auto"></mat-spinner>
+      </div>
+
+      <!-- No Orders -->
+      <div class="text-center py-5" *ngIf="!loading && orders.length === 0">
+        <mat-icon style="font-size: 60px; width: 60px; height: 60px;" class="text-muted mb-2">assignment_late</mat-icon>
+        <h2 class="fs-5 fw-bold text-secondary">No Orders Placed Yet</h2>
+        <p class="text-muted mb-3">You haven't ordered anything yet. Browse staples to place your first order!</p>
+        <button mat-raised-button color="primary" routerLink="/products">Shop Catalog</button>
+      </div>
+
+      <!-- Orders List -->
+      <div class="d-flex flex-column gap-3" *ngIf="!loading && orders.length > 0">
+        <mat-card class="premium-card p-3 shadow-sm bg-white" 
+                  *ngFor="let ord of orders" 
+                  [ngClass]="{'border-primary': selectedOrder?.id === ord.id}">
+          <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
+            <div>
+              <span class="fw-bold text-dark">Order ID: #{{ ord.id }}</span>
+              <div class="small text-muted">{{ ord.createdDate | date: 'medium' }}</div>
+            </div>
+            <div>
+              <!-- Badge Status -->
+              <span class="badge-custom" 
+                    [ngClass]="{
+                      'badge-success': ord.status === 'DELIVERED',
+                      'badge-danger': ord.status === 'CANCELLED',
+                      'badge-warning': ord.status !== 'DELIVERED' && ord.status !== 'CANCELLED'
+                    }">
+                {{ ord.status }}
+              </span>
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-7">
+              <div class="small text-muted mb-1">Items ordered:</div>
+              <div class="small fw-bold text-secondary" *ngFor="let item of ord.items.slice(0, 2)">
+                {{ item.productName }} (x{{ item.quantity }})
+              </div>
+              <div class="small text-primary fw-bold" *ngIf="ord.items.length > 2">
+                + {{ ord.items.length - 2 }} more item(s)
+              </div>
+            </div>
+            <div class="col-md-5 text-md-end mt-2 mt-md-0">
+              <div class="small text-muted">Amount Paid:</div>
+              <div class="fs-5 fw-bold text-primary">Rs. {{ ord.finalAmount }}</div>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 justify-content-between border-top pt-2">
+            <div>
+              <button mat-button color="primary" class="small" (click)="trackOrder(ord)">
+                <mat-icon class="me-1">local_shipping</mat-icon> Track Order
+              </button>
+              <button mat-button color="accent" class="small" (click)="downloadInvoice(ord)">
+                <mat-icon class="me-1">save_alt</mat-icon> Invoice
+              </button>
+            </div>
+            <button mat-button 
+                    color="warn" 
+                    class="small" 
+                    *ngIf="ord.status === 'PENDING' || ord.status === 'CONFIRMED'"
+                    (click)="cancelOrder(ord.id)">
+              <mat-icon class="me-1">cancel</mat-icon> Cancel
+            </button>
+          </div>
+        </mat-card>
+
+        <!-- Paginator -->
+        <mat-card class="premium-card shadow-sm mb-4" *ngIf="orders.length > 0">
+          <mat-paginator [length]="totalElements"
+                         [pageSize]="pageSize"
+                         [pageSizeOptions]="[5, 10, 15]"
+                         [pageIndex]="currentPage"
+                         (page)="onPageChange($event)">
+          </mat-paginator>
+        </mat-card>
+      </div>
+    </div>
+
+    <!-- Right: Tracking details visualizer -->
+    <div class="col-lg-5">
+      <h2 class="fs-4 fw-bold text-secondary mb-4">Live Tracking Updates</h2>
+
+      <div class="text-center py-5 border rounded bg-light" *ngIf="!selectedOrder">
+        <mat-icon style="font-size: 60px; width: 60px; height: 60px;" class="text-muted mb-2">gps_fixed</mat-icon>
+        <p class="text-muted">Select an order from the list on the left to see live status updates.</p>
+      </div>
+
+      <mat-card class="premium-card p-4 shadow-sm bg-white" *ngIf="selectedOrder">
+        <h3 class="fs-5 fw-bold mb-1">Track Order #{{ selectedOrder.id }}</h3>
+        <p class="small text-muted mb-4">Estimated Delivery: Within 30 minutes of confirmation.</p>
+
+        <!-- Status Flow Step indicator -->
+        <div class="position-relative" *ngIf="selectedOrder.status !== 'CANCELLED'">
+          <div class="d-flex flex-column gap-4 border-start border-2 border-primary border-opacity-20 ms-3 ps-4">
+            
+            <!-- Step 1: PENDING -->
+            <div class="position-relative">
+              <span class="position-absolute start-0 translate-middle rounded-circle bg-primary" 
+                    style="left: -25px !important; width: 14px; height: 14px; top: 10px;"
+                    [ngClass]="{'bg-primary': getStatusStepIndex(selectedOrder.status) >= 0, 'bg-secondary bg-opacity-20': getStatusStepIndex(selectedOrder.status) < 0}"></span>
+              <div class="fw-bold" [ngClass]="{'text-primary': getStatusStepIndex(selectedOrder.status) === 0}">Order Placed</div>
+              <div class="small text-muted">We have received your order request and are assigning it.</div>
+            </div>
+
+            <!-- Step 2: CONFIRMED -->
+            <div class="position-relative">
+              <span class="position-absolute start-0 translate-middle rounded-circle" 
+                    style="left: -25px !important; width: 14px; height: 14px; top: 10px;"
+                    [ngClass]="{'bg-primary': getStatusStepIndex(selectedOrder.status) >= 1, 'bg-secondary bg-opacity-20': getStatusStepIndex(selectedOrder.status) < 1}"></span>
+              <div class="fw-bold" [ngClass]="{'text-primary': getStatusStepIndex(selectedOrder.status) === 1}">Payment Confirmed</div>
+              <div class="small text-muted">Payment verified. Order forwarded to warehouse dispatch team.</div>
+            </div>
+
+            <!-- Step 3: PACKING -->
+            <div class="position-relative">
+              <span class="position-absolute start-0 translate-middle rounded-circle" 
+                    style="left: -25px !important; width: 14px; height: 14px; top: 10px;"
+                    [ngClass]="{'bg-primary': getStatusStepIndex(selectedOrder.status) >= 2, 'bg-secondary bg-opacity-20': getStatusStepIndex(selectedOrder.status) < 2}"></span>
+              <div class="fw-bold" [ngClass]="{'text-primary': getStatusStepIndex(selectedOrder.status) === 2}">Packing & Sorting</div>
+              <div class="small text-muted">Our store associates are carefully packaging your staples.</div>
+            </div>
+
+            <!-- Step 4: SHIPPED -->
+            <div class="position-relative">
+              <span class="position-absolute start-0 translate-middle rounded-circle" 
+                    style="left: -25px !important; width: 14px; height: 14px; top: 10px;"
+                    [ngClass]="{'bg-primary': getStatusStepIndex(selectedOrder.status) >= 3, 'bg-secondary bg-opacity-20': getStatusStepIndex(selectedOrder.status) < 3}"></span>
+              <div class="fw-bold" [ngClass]="{'text-primary': getStatusStepIndex(selectedOrder.status) === 3}">Dispatched / Shipped</div>
+              <div class="small text-muted">Your order package left the local general store warehouse.</div>
+            </div>
+
+            <!-- Step 5: OUT_FOR_DELIVERY -->
+            <div class="position-relative">
+              <span class="position-absolute start-0 translate-middle rounded-circle" 
+                    style="left: -25px !important; width: 14px; height: 14px; top: 10px;"
+                    [ngClass]="{'bg-primary': getStatusStepIndex(selectedOrder.status) >= 4, 'bg-secondary bg-opacity-20': getStatusStepIndex(selectedOrder.status) < 4}"></span>
+              <div class="fw-bold" [ngClass]="{'text-primary': getStatusStepIndex(selectedOrder.status) === 4}">Out For Delivery</div>
+              <div class="small text-muted">Our mock delivery partner is near your shipping coordinate.</div>
+            </div>
+
+            <!-- Step 6: DELIVERED -->
+            <div class="position-relative">
+              <span class="position-absolute start-0 translate-middle rounded-circle" 
+                    style="left: -25px !important; width: 14px; height: 14px; top: 10px;"
+                    [ngClass]="{'bg-success': getStatusStepIndex(selectedOrder.status) >= 5, 'bg-secondary bg-opacity-20': getStatusStepIndex(selectedOrder.status) < 5}"></span>
+              <div class="fw-bold" [ngClass]="{'text-success': getStatusStepIndex(selectedOrder.status) === 5}">Delivered</div>
+              <div class="small text-muted">Successfully received. Share your reviews with us!</div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="alert alert-danger mb-0" *ngIf="selectedOrder.status === 'CANCELLED'">
+          <div class="fw-bold">Cancelled / Aborted</div>
+          <div class="small">This order transaction has been cancelled. Any mock funds debited have been refunded.</div>
+        </div>
+      </mat-card>
+    </div>
+  </div>
+</div>
+
+<app-footer></app-footer>

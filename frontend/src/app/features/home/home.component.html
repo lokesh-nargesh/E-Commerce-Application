@@ -1,0 +1,111 @@
+<app-navbar></app-navbar>
+
+<div class="animate-fade-in-up">
+  <!-- Hero Banner Slider Section -->
+  <section class="gradient-bg text-white py-5 px-3 px-md-5 d-flex align-items-center position-relative overflow-hidden" style="min-height: 400px; border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg);">
+    <!-- Background Circle Shapes -->
+    <div class="position-absolute bg-primary rounded-circle opacity-10" style="width: 400px; height: 400px; top: -100px; right: -100px; filter: blur(40px);"></div>
+    <div class="position-absolute bg-warning rounded-circle opacity-10" style="width: 300px; height: 300px; bottom: -50px; left: -50px; filter: blur(30px);"></div>
+    
+    <div class="container position-relative">
+      <div class="row align-items-center">
+        <!-- Content -->
+        <div class="col-lg-7 text-center text-lg-start">
+          <span class="badge-custom badge-warning mb-3 d-inline-block text-uppercase fw-bold">Up to 30% OFF this week</span>
+          <h1 class="display-4 fw-bold text-white mb-3">Freshness & Quality,<br>Delivered at Your Doorstep!</h1>
+          <p class="fs-5 text-light opacity-90 mb-4">Shop grocery staples, snack packs, carbonated beverages, kitchen cleaning supplies, and personal items from our general store offline catalogue.</p>
+          <div class="d-flex flex-wrap justify-content-center justify-content-lg-start gap-3">
+            <button mat-raised-button color="accent" routerLink="/products" class="py-2 px-4 fs-6">
+              Shop Grocery Staples <mat-icon class="ms-1">arrow_forward</mat-icon>
+            </button>
+            <button mat-button class="text-white border border-light py-2 px-4 fs-6" routerLink="/products" [queryParams]="{sortBy: 'newest'}">
+              Browse New Arrivals
+            </button>
+          </div>
+        </div>
+        <!-- Right Image Mockup -->
+        <div class="col-lg-5 d-none d-lg-block text-center position-relative">
+          <mat-icon class="text-warning opacity-20" style="font-size: 280px; width: 280px; height: 280px;">local_grocery_store</mat-icon>
+          <div class="position-absolute top-50 start-50 translate-middle glass-card p-4 rounded-3 shadow-lg" style="width: 250px;">
+            <div class="fw-bold text-dark text-start">Quick Delivery</div>
+            <div class="small text-muted text-start mb-2">Within 10-15 mins</div>
+            <div class="progress" style="height: 6px;">
+              <div class="progress-bar bg-warning" role="progressbar" style="width: 75%" aria-valuenow="75" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Categories Grid Section -->
+  <section class="container py-5">
+    <div class="text-center mb-5">
+      <h2 class="fw-bold text-secondary">Shop by Category</h2>
+      <p class="text-muted">Choose from our daily essentials catalog</p>
+    </div>
+
+    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-6 g-4" *ngIf="categories.length > 0">
+      <div class="col" *ngFor="let cat of categories">
+        <mat-card class="premium-card text-center p-3 h-100 cursor-pointer text-decoration-none" 
+                  [routerLink]="['/products']" 
+                  [queryParams]="{categoryId: cat.id}">
+          <div class="mx-auto rounded-circle d-flex align-items-center justify-content-center mb-3" 
+               style="width: 80px; height: 80px; background-color: var(--primary-light);">
+            <mat-icon class="text-primary" style="font-size: 32px; width: 32px; height: 32px;">shopping_basket</mat-icon>
+          </div>
+          <h3 class="fs-6 fw-bold text-secondary mb-0">{{ cat.name }}</h3>
+        </mat-card>
+      </div>
+    </div>
+  </section>
+
+  <!-- Offers/Banner Highlight -->
+  <section class="bg-primary text-white py-5 my-3">
+    <div class="container text-center">
+      <div class="row justify-content-center">
+        <div class="col-md-8">
+          <h2 class="fw-bold text-white mb-3">Get Flat Rs. 100 OFF on your First Order!</h2>
+          <p class="mb-4">Use the discount code <span class="badge-custom bg-warning text-dark fw-bold px-3 py-2 fs-6">WELCOME100</span> during mock card payment checkout.</p>
+          <button mat-raised-button color="accent" routerLink="/products">Order Essentials Now</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Products Section -->
+  <section class="container py-5">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <div>
+        <h2 class="fw-bold text-secondary mb-1">Top Selling Products</h2>
+        <p class="text-muted mb-0">Highest rated grocery items this week</p>
+      </div>
+      <button mat-button color="primary" routerLink="/products" [queryParams]="{sortBy: 'rating'}">View All</button>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4" *ngIf="featuredProducts.length > 0">
+      <div class="col" *ngFor="let prod of featuredProducts">
+        <app-product-card [product]="prod"></app-product-card>
+      </div>
+    </div>
+  </section>
+
+  <!-- New Arrivals Section -->
+  <section class="container py-5 border-top">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <div>
+        <h2 class="fw-bold text-secondary mb-1">New Arrivals</h2>
+        <p class="text-muted mb-0">Just added fresh inventory items</p>
+      </div>
+      <button mat-button color="primary" routerLink="/products" [queryParams]="{sortBy: 'newest'}">View All</button>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4" *ngIf="newArrivals.length > 0">
+      <div class="col" *ngFor="let prod of newArrivals">
+        <app-product-card [product]="prod"></app-product-card>
+      </div>
+    </div>
+  </section>
+</div>
+
+<app-footer></app-footer>

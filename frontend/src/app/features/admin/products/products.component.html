@@ -1,0 +1,220 @@
+<app-navbar></app-navbar>
+
+<div class="container-fluid py-4 animate-fade-in-up">
+  <div class="row">
+    <!-- Admin Sidebar -->
+    <div class="col-lg-2 mb-4">
+      <mat-card class="premium-card p-3 shadow-sm bg-white border-0">
+        <div class="fw-bold text-uppercase small text-muted mb-3 px-2">Management</div>
+        <div class="d-flex flex-column gap-1">
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/dashboard">
+            <mat-icon class="me-2">dashboard</mat-icon> Dashboard
+          </button>
+          <button mat-button class="text-start py-2 w-100 bg-primary bg-opacity-10 text-primary fw-bold" routerLink="/admin/products">
+            <mat-icon class="me-2">shopping_bag</mat-icon> Products CRUD
+          </button>
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/categories">
+            <mat-icon class="me-2">category</mat-icon> Categories
+          </button>
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/orders">
+            <mat-icon class="me-2">receipt</mat-icon> Orders Tracking
+          </button>
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/coupons">
+            <mat-icon class="me-2">local_offer</mat-icon> Coupons CRUD
+          </button>
+        </div>
+      </mat-card>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="col-lg-10">
+      <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
+        <h1 class="fs-3 fw-bold text-secondary mb-0">Products Catalog Management</h1>
+        <button mat-raised-button color="accent" (click)="showForm = !showForm; editingProductId = null;" *ngIf="!showForm">
+          Add New Product
+        </button>
+        <button mat-button color="warn" (click)="resetForm()" *ngIf="showForm">
+          Cancel Add
+        </button>
+      </div>
+
+      <!-- Add/Edit Form Panel -->
+      <mat-card class="premium-card p-4 shadow-sm bg-white border-0 mb-4 animate-fade-in-up" *ngIf="showForm">
+        <h2 class="fs-5 fw-bold text-secondary mb-3">{{ editingProductId ? 'Edit Product details' : 'Add New Product item' }}</h2>
+        <form [formGroup]="productForm" (ngSubmit)="saveProduct()">
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <mat-form-field appearance="outline" class="w-100">
+                <mat-label>Product Name</mat-label>
+                <input matInput formControlName="name" required>
+              </mat-form-field>
+            </div>
+            <div class="col-md-6 mb-3">
+              <mat-form-field appearance="outline" class="w-100">
+                <mat-label>Brand</mat-label>
+                <input matInput formControlName="brand">
+              </mat-form-field>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label small fw-bold text-muted">Category Selection</label>
+              <select formControlName="categoryId" (change)="onCategoryChange(productForm.get('categoryId')?.value)" class="form-select form-select-sm" required>
+                <option [ngValue]="null">Select Category</option>
+                <option *ngFor="let cat of categories" [ngValue]="cat.id">{{ cat.name }}</option>
+              </select>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label small fw-bold text-muted">Subcategory Selection</label>
+              <select formControlName="subcategoryId" class="form-select form-select-sm" required>
+                <option [ngValue]="null">Select Subcategory</option>
+                <option *ngFor="let sub of subcategories" [ngValue]="sub.id">{{ sub.name }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row mt-3">
+            <div class="col-md-4 mb-3">
+              <mat-form-field appearance="outline" class="w-100">
+                <mat-label>Base Price (Rs.)</mat-label>
+                <input matInput type="number" formControlName="price" required>
+              </mat-form-field>
+            </div>
+            <div class="col-md-4 mb-3">
+              <mat-form-field appearance="outline" class="w-100">
+                <mat-label>Discounted Price (Rs.)</mat-label>
+                <input matInput type="number" formControlName="discountPrice">
+              </mat-form-field>
+            </div>
+            <div class="col-md-4 mb-3">
+              <mat-form-field appearance="outline" class="w-100">
+                <mat-label>Stock Quantity</mat-label>
+                <input matInput type="number" formControlName="stockQuantity" required>
+              </mat-form-field>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <mat-form-field appearance="outline" class="w-100">
+                <mat-label>Unit (e.g. kg, g, l, pcs)</mat-label>
+                <input matInput formControlName="unit" required>
+              </mat-form-field>
+            </div>
+            <div class="col-md-4 mb-3">
+              <mat-form-field appearance="outline" class="w-100">
+                <mat-label>Weight (e.g. 500, 2, 1)</mat-label>
+                <input matInput formControlName="weight" required>
+              </mat-form-field>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label small fw-bold text-muted">Status</label>
+              <select formControlName="status" class="form-select form-select-sm">
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="INACTIVE">INACTIVE</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <mat-form-field appearance="outline" class="w-100">
+              <mat-label>Product Description</mat-label>
+              <textarea matInput rows="3" formControlName="description"></textarea>
+            </mat-form-field>
+          </div>
+
+          <button mat-raised-button color="primary" type="submit" [disabled]="productForm.invalid" class="py-2 px-4 gradient-primary">
+            {{ editingProductId ? 'Update Product Details' : 'Create Product' }}
+          </button>
+        </form>
+      </mat-card>
+
+      <!-- Products Table List -->
+      <mat-card class="premium-card shadow-sm bg-white border-0" *ngIf="!showForm">
+        <!-- Table Loader -->
+        <div class="text-center py-5" *ngIf="loading">
+          <mat-spinner diameter="40" class="mx-auto"></mat-spinner>
+        </div>
+
+        <div class="table-responsive" *ngIf="!loading && products.length > 0">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr class="table-light text-uppercase small text-muted">
+                <th>Product Info</th>
+                <th>Category</th>
+                <th>Price Details</th>
+                <th>Stock</th>
+                <th>Images</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let prod of products">
+                <td>
+                  <div class="d-flex align-items-center gap-3">
+                    <img [src]="prod.imageUrls && prod.imageUrls.length > 0 ? prod.imageUrls[0] : 'https://placehold.co/40x40?text=Groceries'" 
+                         class="rounded border bg-light" 
+                         style="width: 40px; height: 40px; object-fit: contain;">
+                    <div>
+                      <div class="fw-bold text-secondary">{{ prod.name }}</div>
+                      <div class="small text-muted">Brand: {{ prod.brand || 'General Store' }} | {{ prod.weight }} {{ prod.unit }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="small fw-bold text-secondary">{{ prod.categoryName }}</div>
+                  <div class="small text-muted">{{ prod.subcategoryName }}</div>
+                </td>
+                <td>
+                  <div class="fw-bold text-dark">Rs. {{ prod.discountPrice || prod.price }}</div>
+                  <div class="small text-muted text-decoration-line-through" *ngIf="prod.discountPrice">Rs. {{ prod.price }}</div>
+                </td>
+                <td>
+                  <span class="badge-custom" 
+                        [ngClass]="{'badge-success': prod.stockQuantity >= 5, 'badge-warning': prod.stockQuantity > 0 && prod.stockQuantity < 5, 'badge-danger': prod.stockQuantity === 0}">
+                    {{ prod.stockQuantity }} left
+                  </span>
+                </td>
+                <td>
+                  <!-- Mini Image Upload in row -->
+                  <div class="d-flex align-items-center gap-2">
+                    <input type="file" (change)="onFileSelect($event)" multiple class="form-control form-control-sm" style="max-width: 150px;">
+                    <button mat-mini-fab color="accent" (click)="uploadImages(prod.id)" matTooltip="Upload Image" style="width: 32px; height: 32px;">
+                      <mat-icon style="font-size: 16px; width: 16px; height: 16px;">publish</mat-icon>
+                    </button>
+                  </div>
+                </td>
+                <td class="text-end">
+                  <div class="d-flex justify-content-end gap-1">
+                    <button mat-icon-button color="primary" (click)="editProduct(prod)" matTooltip="Edit">
+                      <mat-icon style="font-size: 20px;">edit</mat-icon>
+                    </button>
+                    <button mat-icon-button color="warn" (click)="deleteProduct(prod.id)" matTooltip="Delete">
+                      <mat-icon style="font-size: 20px;">delete</mat-icon>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <mat-card-content *ngIf="products.length === 0" class="text-center py-5">
+          <p class="text-muted">No products catalog found. Add one!</p>
+        </mat-card-content>
+
+        <div class="border-top" *ngIf="products.length > 0">
+          <mat-paginator [length]="totalElements"
+                         [pageSize]="pageSize"
+                         [pageSizeOptions]="[5, 10, 15]"
+                         [pageIndex]="currentPage"
+                         (page)="onPageChange($event)">
+          </mat-paginator>
+        </div>
+      </mat-card>
+    </div>
+  </div>
+</div>
+
+<app-footer></app-footer>

@@ -1,0 +1,167 @@
+<app-navbar></app-navbar>
+
+<div class="container-fluid py-4 animate-fade-in-up">
+  <div class="row">
+    <!-- Admin Sidebar -->
+    <div class="col-lg-2 mb-4">
+      <mat-card class="premium-card p-3 shadow-sm bg-white border-0">
+        <div class="fw-bold text-uppercase small text-muted mb-3 px-2">Management</div>
+        <div class="d-flex flex-column gap-1">
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/dashboard">
+            <mat-icon class="me-2">dashboard</mat-icon> Dashboard
+          </button>
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/products">
+            <mat-icon class="me-2">shopping_bag</mat-icon> Products CRUD
+          </button>
+          <button mat-button class="text-start py-2 w-100 bg-primary bg-opacity-10 text-primary fw-bold" routerLink="/admin/categories">
+            <mat-icon class="me-2">category</mat-icon> Categories
+          </button>
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/orders">
+            <mat-icon class="me-2">receipt</mat-icon> Orders Tracking
+          </button>
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/coupons">
+            <mat-icon class="me-2">local_offer</mat-icon> Coupons CRUD
+          </button>
+        </div>
+      </mat-card>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="col-lg-10">
+      <div class="row">
+        <!-- Categories Columns -->
+        <div class="col-md-6 mb-4">
+          <mat-card class="premium-card p-3 shadow-sm bg-white border-0">
+            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+              <h2 class="fs-5 fw-bold text-secondary mb-0">Categories</h2>
+              <button mat-raised-button color="accent" (click)="showCatForm = !showCatForm; editingCategoryId = null;" *ngIf="!showCatForm">
+                Add Category
+              </button>
+              <button mat-button color="warn" (click)="resetCatForm()" *ngIf="showCatForm">
+                Cancel
+              </button>
+            </div>
+
+            <!-- Category Form -->
+            <div class="card p-3 bg-light border-0 mb-3" *ngIf="showCatForm">
+              <h3 class="fs-6 fw-bold mb-2">{{ editingCategoryId ? 'Edit Category' : 'New Category' }}</h3>
+              <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()">
+                <div class="mb-3">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>Category Name</mat-label>
+                    <input matInput formControlName="name" required>
+                  </mat-form-field>
+                </div>
+                <div class="mb-3">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>Description</mat-label>
+                    <input matInput formControlName="description">
+                  </mat-form-field>
+                </div>
+                <div class="mb-3">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>Image URL (Optional)</mat-label>
+                    <input matInput formControlName="imageUrl">
+                  </mat-form-field>
+                </div>
+                
+                <button mat-raised-button color="primary" type="submit" [disabled]="categoryForm.invalid" class="w-100 py-2">
+                  Save Category
+                </button>
+              </form>
+            </div>
+
+            <!-- Categories List -->
+            <div class="d-flex flex-column gap-2" *ngIf="categories.length > 0">
+              <div class="p-3 border rounded cursor-pointer d-flex align-items-center justify-content-between" 
+                   [ngClass]="{'border-primary bg-light bg-opacity-10': selectedCategory?.id === cat.id}"
+                   (click)="selectCategory(cat)"
+                   *ngFor="let cat of categories">
+                <div>
+                  <div class="fw-bold text-secondary">{{ cat.name }}</div>
+                  <div class="small text-muted">{{ cat.description || 'No description' }}</div>
+                </div>
+                <div class="d-flex gap-1">
+                  <button mat-icon-button color="primary" (click)="editCategory(cat, $event)">
+                    <mat-icon style="font-size: 18px;">edit</mat-icon>
+                  </button>
+                  <button mat-icon-button color="warn" (click)="deleteCategory(cat, $event)">
+                    <mat-icon style="font-size: 18px;">delete</mat-icon>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </mat-card>
+        </div>
+
+        <!-- Subcategories Columns -->
+        <div class="col-md-6 mb-4">
+          <mat-card class="premium-card p-3 shadow-sm bg-white border-0">
+            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2" *ngIf="selectedCategory">
+              <h2 class="fs-5 fw-bold text-secondary mb-0">Subcategories: {{ selectedCategory.name }}</h2>
+              <button mat-raised-button color="accent" (click)="showSubForm = !showSubForm; editingSubcategoryId = null;" *ngIf="!showSubForm">
+                Add Subcategory
+              </button>
+              <button mat-button color="warn" (click)="resetSubForm()" *ngIf="showSubForm">
+                Cancel
+              </button>
+            </div>
+
+            <div class="text-center py-5" *ngIf="!selectedCategory">
+              <p class="text-muted">Select a category on the left to review its subcategories catalog.</p>
+            </div>
+
+            <div *ngIf="selectedCategory">
+              <!-- Subcategory Form -->
+              <div class="card p-3 bg-light border-0 mb-3" *ngIf="showSubForm">
+                <h3 class="fs-6 fw-bold mb-2">{{ editingSubcategoryId ? 'Edit Subcategory' : 'New Subcategory' }}</h3>
+                <form [formGroup]="subcategoryForm" (ngSubmit)="saveSubcategory()">
+                  <div class="mb-3">
+                    <mat-form-field appearance="outline" class="w-100">
+                      <mat-label>Subcategory Name</mat-label>
+                      <input matInput formControlName="name" required>
+                    </mat-form-field>
+                  </div>
+                  <div class="mb-3">
+                    <mat-form-field appearance="outline" class="w-100">
+                      <mat-label>Description</mat-label>
+                      <input matInput formControlName="description">
+                    </mat-form-field>
+                  </div>
+                  
+                  <button mat-raised-button color="primary" type="submit" [disabled]="subcategoryForm.invalid" class="w-100 py-2">
+                    Save Subcategory
+                  </button>
+                </form>
+              </div>
+
+              <!-- Subcategories List -->
+              <div class="text-center py-4" *ngIf="subcategories.length === 0 && !showSubForm">
+                <p class="text-muted small">No subcategories found inside this category heading.</p>
+              </div>
+
+              <div class="d-flex flex-column gap-2" *ngIf="subcategories.length > 0">
+                <div class="p-2 border rounded d-flex align-items-center justify-content-between" *ngFor="let sub of subcategories">
+                  <div>
+                    <div class="small fw-bold text-secondary">{{ sub.name }}</div>
+                    <div class="small text-muted">{{ sub.description || 'No description' }}</div>
+                  </div>
+                  <div>
+                    <button mat-icon-button color="primary" (click)="editSubcategory(sub)">
+                      <mat-icon style="font-size: 18px;">edit</mat-icon>
+                    </button>
+                    <button mat-icon-button color="warn" (click)="deleteSubcategory(sub.id)">
+                      <mat-icon style="font-size: 18px;">delete</mat-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </mat-card>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<app-footer></app-footer>

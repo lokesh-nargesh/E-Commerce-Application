@@ -1,0 +1,114 @@
+<app-navbar></app-navbar>
+
+<div class="container py-4">
+  <div class="row">
+    <!-- Left Sidebar: Filters -->
+    <div class="col-lg-3 mb-4">
+      <mat-card class="premium-card p-3 shadow-sm animate-fade-in-up">
+        <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+          <h2 class="fs-5 fw-bold mb-0">Filters</h2>
+          <button mat-button color="warn" class="small" (click)="resetFilters()">Reset All</button>
+        </div>
+
+        <!-- Search Input inside filters (for Mobile/Sync) -->
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-muted">Keyword Search</label>
+          <input type="text" [(ngModel)]="searchQuery" (keyup.enter)="applyFilters()" placeholder="e.g. Rice, Soap..." class="form-control form-control-sm">
+        </div>
+
+        <!-- Category Select -->
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-muted">Category</label>
+          <select [(ngModel)]="selectedCategoryId" (change)="onCategoryChange()" class="form-select form-select-sm">
+            <option [ngValue]="null">All Categories</option>
+            <option *ngFor="let cat of categories" [ngValue]="cat.id">{{ cat.name }}</option>
+          </select>
+        </div>
+
+        <!-- Subcategory Select -->
+        <div class="mb-3" *ngIf="subcategories.length > 0">
+          <label class="form-label small fw-bold text-muted">Subcategory</label>
+          <select [(ngModel)]="selectedSubcategoryId" (change)="applyFilters()" class="form-select form-select-sm">
+            <option [ngValue]="null">All Subcategories</option>
+            <option *ngFor="let sub of subcategories" [ngValue]="sub.id">{{ sub.name }}</option>
+          </select>
+        </div>
+
+        <!-- Price Range -->
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-muted">Price Range (Rs.)</label>
+          <div class="d-flex gap-2">
+            <input type="number" [(ngModel)]="minPrice" placeholder="Min" class="form-control form-control-sm">
+            <input type="number" [(ngModel)]="maxPrice" placeholder="Max" class="form-control form-control-sm">
+          </div>
+        </div>
+
+        <!-- Sort By -->
+        <div class="mb-4">
+          <label class="form-label small fw-bold text-muted">Sort By</label>
+          <select [(ngModel)]="sortBy" (change)="applyFilters()" class="form-select form-select-sm">
+            <option value="name">Name (A-Z)</option>
+            <option value="priceAsc">Price (Low to High)</option>
+            <option value="priceDesc">Price (High to Low)</option>
+            <option value="rating">Rating (Highest first)</option>
+            <option value="newest">Newest Arrivals</option>
+          </select>
+        </div>
+
+        <!-- Apply Button -->
+        <button mat-raised-button color="primary" class="w-100 py-2 fs-6 gradient-primary" (click)="applyFilters()">
+          Apply Filters
+        </button>
+      </mat-card>
+    </div>
+
+    <!-- Right Side: Products Grid -->
+    <div class="col-lg-9">
+      <!-- Top header bar -->
+      <mat-card class="premium-card p-3 mb-4 shadow-sm animate-fade-in-up">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div>
+            <h1 class="fs-4 fw-bold mb-0">Our Store Catalogue</h1>
+            <p class="text-muted small mb-0" *ngIf="searchQuery">Showing search results for "{{ searchQuery }}"</p>
+          </div>
+          <div class="small text-muted fw-bold">
+            Total Items: {{ totalElements }}
+          </div>
+        </div>
+      </mat-card>
+
+      <!-- Loader -->
+      <div class="text-center py-5" *ngIf="loading">
+        <mat-spinner diameter="50" class="mx-auto"></mat-spinner>
+        <p class="mt-2 text-muted">Fetching fresh inventory items...</p>
+      </div>
+
+      <!-- No products found -->
+      <div class="text-center py-5" *ngIf="!loading && products.length === 0">
+        <mat-icon style="font-size: 60px; width: 60px; height: 60px;" class="text-muted mb-3">sentiment_dissatisfied</mat-icon>
+        <h2 class="fs-4 fw-bold text-secondary">No Products Found</h2>
+        <p class="text-muted">Try resetting your filters or adjusting your keyword search query.</p>
+        <button mat-raised-button color="primary" (click)="resetFilters()">Clear Filters</button>
+      </div>
+
+      <!-- Grid -->
+      <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4" *ngIf="!loading && products.length > 0">
+        <div class="col" *ngFor="let prod of products">
+          <app-product-card [product]="prod"></app-product-card>
+        </div>
+      </div>
+
+      <!-- Paginator -->
+      <mat-card class="premium-card shadow-sm mb-4" *ngIf="products.length > 0">
+        <mat-paginator [length]="totalElements"
+                       [pageSize]="pageSize"
+                       [pageSizeOptions]="[8, 12, 16, 24]"
+                       [pageIndex]="currentPage"
+                       (page)="onPageChange($event)">
+        </mat-paginator>
+      </mat-card>
+    </div>
+  </div>
+</div>
+
+<app-footer></app-footer>

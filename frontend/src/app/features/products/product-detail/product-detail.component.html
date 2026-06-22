@@ -1,0 +1,144 @@
+<app-navbar></app-navbar>
+
+<div class="container py-5 animate-fade-in-up" *ngIf="product">
+  <div class="row">
+    <!-- Left: Image Gallery -->
+    <div class="col-md-6 mb-4">
+      <mat-card class="premium-card p-4 d-flex align-items-center justify-content-center bg-white" style="height: 400px;">
+        <img [src]="product.imageUrls && product.imageUrls.length > 0 ? product.imageUrls[0] : 'https://placehold.co/400x300?text=General+Store'" 
+             [alt]="product.name" 
+             class="img-fluid" 
+             style="max-height: 100%; object-fit: contain;">
+      </mat-card>
+    </div>
+
+    <!-- Right: Product Info -->
+    <div class="col-md-6 mb-4">
+      <div class="mb-2">
+        <span class="badge-custom badge-info text-uppercase fw-bold">{{ product.categoryName }}</span>
+        <span class="badge-custom badge-success text-uppercase fw-bold ms-2" *ngIf="product.stockQuantity > 0">In Stock</span>
+        <span class="badge-custom badge-danger text-uppercase fw-bold ms-2" *ngIf="product.stockQuantity === 0">Out of Stock</span>
+      </div>
+
+      <h1 class="display-6 fw-bold text-secondary mb-2">{{ product.name }}</h1>
+      <p class="text-muted mb-3 fs-5">Brand: {{ product.brand || 'General Store' }} | Packaging: {{ product.weight }} {{ product.unit }}</p>
+
+      <!-- Rating summary -->
+      <div class="d-flex align-items-center mb-4 text-warning" *ngIf="product.rating > 0">
+        <mat-icon class="text-warning">star</mat-icon>
+        <span class="fw-bold text-dark fs-5 ms-1">{{ product.rating }}</span>
+        <span class="text-muted ms-2">({{ product.reviewCount }} Customer Reviews)</span>
+      </div>
+
+      <!-- Pricing Card -->
+      <mat-card class="premium-card bg-light p-3 mb-4 shadow-sm">
+        <div class="d-flex align-items-baseline">
+          <ng-container *ngIf="product.discountPrice; else regularPrice">
+            <span class="fs-2 fw-bold text-primary">Rs. {{ product.discountPrice }}</span>
+            <span class="text-muted text-decoration-line-through fs-5 ms-3">Rs. {{ product.price }}</span>
+            <span class="badge-custom badge-danger ms-3">Save Rs. {{ product.price - product.discountPrice }}</span>
+          </ng-container>
+          <ng-template #regularPrice>
+            <span class="fs-2 fw-bold text-dark">Rs. {{ product.price }}</span>
+          </ng-template>
+        </div>
+      </mat-card>
+
+      <!-- Add to Cart Controls -->
+      <div class="d-flex align-items-center gap-3 mb-4" *ngIf="product.stockQuantity > 0">
+        <div class="d-flex align-items-center border rounded-pill bg-white px-2 py-1 shadow-sm">
+          <button mat-icon-button (click)="decrementQuantity()" [disabled]="quantity <= 1">
+            <mat-icon>remove</mat-icon>
+          </button>
+          <span class="fw-bold px-3 fs-5">{{ quantity }}</span>
+          <button mat-icon-button (click)="incrementQuantity()" [disabled]="quantity >= product.stockQuantity">
+            <mat-icon>add</mat-icon>
+          </button>
+        </div>
+
+        <button mat-raised-button 
+                color="primary" 
+                class="py-3 px-4 fs-6 gradient-primary rounded-pill flex-grow-1" 
+                (click)="addToCart()">
+          <mat-icon class="me-1">shopping_cart</mat-icon> Add to Cart
+        </button>
+      </div>
+
+      <div class="alert alert-warning py-2 small" *ngIf="product.stockQuantity > 0 && product.stockQuantity < 5">
+        Only {{ product.stockQuantity }} units remaining in store inventory!
+      </div>
+      <div class="alert alert-danger py-2 small" *ngIf="product.stockQuantity === 0">
+        We are temporarily out of stock. Check back later!
+      </div>
+
+      <!-- Description -->
+      <h2 class="fs-5 fw-bold text-secondary mb-2 mt-4">Product Details</h2>
+      <p class="text-muted" style="white-space: pre-line;">{{ product.description || 'No detailed description available.' }}</p>
+    </div>
+  </div>
+
+  <!-- Reviews Section -->
+  <div class="row mt-5 border-top pt-5">
+    <div class="col-lg-6 mb-4">
+      <h2 class="fs-4 fw-bold text-secondary mb-4">Customer Reviews</h2>
+      
+      <div class="text-center py-4" *ngIf="reviews.length === 0">
+        <mat-icon class="text-muted fs-2">comment</mat-icon>
+        <p class="text-muted mt-2">No reviews yet for this product. Be the first to write one!</p>
+      </div>
+
+      <div class="d-flex flex-column gap-3" *ngIf="reviews.length > 0">
+        <mat-card class="premium-card p-3 shadow-sm" *ngFor="let rev of reviews">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="fw-bold text-dark">{{ rev.userName }}</span>
+            <span class="small text-muted">{{ rev.createdDate | date: 'mediumDate' }}</span>
+          </div>
+          <!-- Stars -->
+          <div class="text-warning mb-2 d-flex">
+            <mat-icon style="font-size: 18px; width: 18px; height: 18px;" *ngFor="let star of [1,2,3,4,5]" class="text-warning">
+              {{ star <= rev.rating ? 'star' : 'star_border' }}
+            </mat-icon>
+          </div>
+          <p class="mb-0 text-muted">{{ rev.comment }}</p>
+        </mat-card>
+      </div>
+    </div>
+
+    <!-- Review Form -->
+    <div class="col-lg-6 mb-4" *ngIf="authService.isLoggedIn() && !authService.isAdmin()">
+      <mat-card class="premium-card p-4 shadow-sm bg-light">
+        <h2 class="fs-5 fw-bold text-secondary mb-3">Write a Review</h2>
+        <form (submit)="submitReview()">
+          <!-- Star selection -->
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted d-block">Rating</label>
+            <div class="d-flex gap-2">
+              <button type="button" mat-icon-button *ngFor="let star of [1,2,3,4,5]" (click)="newRating = star" class="text-warning">
+                <mat-icon>{{ star <= newRating ? 'star' : 'star_border' }}</mat-icon>
+              </button>
+            </div>
+          </div>
+
+          <!-- Comment input -->
+          <div class="mb-3">
+            <mat-form-field appearance="outline" class="w-100">
+              <mat-label>Your Comment</mat-label>
+              <textarea matInput rows="4" [(ngModel)]="newComment" name="newComment" placeholder="Write details about the product quality, packing, freshness..." required></textarea>
+            </mat-form-field>
+          </div>
+
+          <button mat-raised-button 
+                  color="accent" 
+                  type="submit" 
+                  class="w-100 py-2 fs-6" 
+                  [disabled]="!newComment.trim() || submittingReview">
+            <span *ngIf="!submittingReview">Submit Review</span>
+            <mat-spinner diameter="24" *ngIf="submittingReview" class="mx-auto"></mat-spinner>
+          </button>
+        </form>
+      </mat-card>
+    </div>
+  </div>
+</div>
+
+<app-footer></app-footer>

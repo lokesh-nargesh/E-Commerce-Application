@@ -1,0 +1,146 @@
+<app-navbar></app-navbar>
+
+<div class="container-fluid py-4 animate-fade-in-up">
+  <div class="row">
+    <!-- Admin Sidebar -->
+    <div class="col-lg-2 mb-4">
+      <mat-card class="premium-card p-3 shadow-sm bg-white border-0">
+        <div class="fw-bold text-uppercase small text-muted mb-3 px-2">Management</div>
+        <div class="d-flex flex-column gap-1">
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/dashboard">
+            <mat-icon class="me-2">dashboard</mat-icon> Dashboard
+          </button>
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/products">
+            <mat-icon class="me-2">shopping_bag</mat-icon> Products CRUD
+          </button>
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/categories">
+            <mat-icon class="me-2">category</mat-icon> Categories
+          </button>
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/orders">
+            <mat-icon class="me-2">receipt</mat-icon> Orders Tracking
+          </button>
+          <button mat-button class="text-start py-2 w-100 bg-primary bg-opacity-10 text-primary fw-bold" routerLink="/admin/coupons">
+            <mat-icon class="me-2">local_offer</mat-icon> Coupons CRUD
+          </button>
+        </div>
+      </mat-card>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="col-lg-10">
+      <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
+        <h1 class="fs-3 fw-bold text-secondary mb-0">Discount Coupons Management</h1>
+        <button mat-raised-button color="accent" (click)="showForm = !showForm" *ngIf="!showForm">
+          Add Coupon Code
+        </button>
+        <button mat-button color="warn" (click)="showForm = false" *ngIf="showForm">
+          Cancel Add
+        </button>
+      </div>
+
+      <!-- Add Coupon Form Panel -->
+      <mat-card class="premium-card p-4 shadow-sm bg-white border-0 mb-4 animate-fade-in-up" *ngIf="showForm">
+        <h2 class="fs-5 fw-bold text-secondary mb-3">Create Promotion Offer Code</h2>
+        <form [formGroup]="couponForm" (ngSubmit)="saveCoupon()">
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <mat-form-field appearance="outline" class="w-100">
+                <mat-label>Coupon Code (e.g. SAVE20)</mat-label>
+                <input matInput formControlName="code" required class="text-uppercase">
+              </mat-form-field>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label small fw-bold text-muted">Discount Type</label>
+              <select formControlName="type" class="form-select form-select-sm" required>
+                <option value="PERCENTAGE">PERCENTAGE (% discount)</option>
+                <option value="FLAT">FLAT (flat Rs. discount)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <mat-form-field appearance="outline" class="w-100">
+                <mat-label>Value (percentage or flat Rs.)</mat-label>
+                <input matInput type="number" formControlName="value" required>
+              </mat-form-field>
+            </div>
+            <div class="col-md-4 mb-3">
+              <mat-form-field appearance="outline" class="w-100">
+                <mat-label>Expiry Date</mat-label>
+                <input matInput type="date" formControlName="expiryDate" required>
+              </mat-form-field>
+            </div>
+            <div class="col-md-4 mb-3">
+              <mat-form-field appearance="outline" class="w-100">
+                <mat-label>Min Order Amount (Rs.)</mat-label>
+                <input matInput type="number" formControlName="minOrderAmount" required>
+              </mat-form-field>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <mat-form-field appearance="outline" class="w-100" style="max-width: 250px;">
+              <mat-label>Usage Limit (per customer)</mat-label>
+              <input matInput type="number" formControlName="usageLimit" required>
+            </mat-form-field>
+          </div>
+
+          <button mat-raised-button color="primary" type="submit" [disabled]="couponForm.invalid" class="py-2 px-4 gradient-primary">
+            Create Coupon Offer
+          </button>
+        </form>
+      </mat-card>
+
+      <!-- Coupons List -->
+      <mat-card class="premium-card shadow-sm bg-white border-0" *ngIf="!showForm">
+        <!-- Table Loader -->
+        <div class="text-center py-5" *ngIf="loading">
+          <mat-spinner diameter="40" class="mx-auto"></mat-spinner>
+        </div>
+
+        <div class="table-responsive" *ngIf="!loading && coupons.length > 0">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr class="table-light text-uppercase small text-muted">
+                <th>Code</th>
+                <th>Discount Type</th>
+                <th>Value</th>
+                <th>Min Purchase</th>
+                <th>Expiry</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of coupons">
+                <td class="fw-bold text-secondary">{{ c.code }}</td>
+                <td>{{ c.type }}</td>
+                <td class="fw-bold" [ngClass]="{'text-primary': c.type === 'FLAT', 'text-success': c.type === 'PERCENTAGE'}">
+                  {{ c.type === 'PERCENTAGE' ? c.value + '%' : 'Rs. ' + c.value }}
+                </td>
+                <td>Rs. {{ c.minOrderAmount }}</td>
+                <td>{{ c.expiryDate | date: 'mediumDate' }}</td>
+                <td>
+                  <span class="badge-custom badge-success" *ngIf="c.status === 'ACTIVE'">ACTIVE</span>
+                  <span class="badge-custom badge-danger" *ngIf="c.status === 'INACTIVE'">INACTIVE</span>
+                </td>
+                <td class="text-end">
+                  <button mat-icon-button color="warn" (click)="deleteCoupon(c.id)" matTooltip="Delete Coupon">
+                    <mat-icon style="font-size: 20px;">delete</mat-icon>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <mat-card-content *ngIf="coupons.length === 0" class="text-center py-5">
+          <p class="text-muted">No coupons found. Create some codes to reward checkout buyers!</p>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+</div>
+
+<app-footer></app-footer>

@@ -1,0 +1,65 @@
+<mat-card class="premium-card h-100 cursor-pointer animate-fade-in-up" (click)="viewProduct()">
+  <!-- Image Header -->
+  <div class="position-relative overflow-hidden bg-light d-flex align-items-center justify-content-center" style="height: 180px;">
+    <img [src]="product.imageUrls && product.imageUrls.length > 0 ? product.imageUrls[0] : 'https://placehold.co/300x200?text=General+Store'" 
+         [alt]="product.name" 
+         class="img-fluid object-fit-cover transition-transform w-100 h-100" 
+         style="object-fit: contain;" />
+    
+    <!-- Favorite Badge -->
+    <button mat-icon-button 
+            class="position-absolute top-0 end-0 m-2 bg-white shadow-sm text-rose" 
+            style="color: var(--accent);"
+            (click)="toggleWishlist($event)">
+      <mat-icon>{{ inWishlist ? 'favorite' : 'favorite_border' }}</mat-icon>
+    </button>
+
+    <!-- Out of Stock Badge -->
+    <div class="position-absolute bottom-0 start-0 w-100 text-center py-1 bg-dark bg-opacity-75 text-white small fw-bold" 
+         *ngIf="product.stockQuantity === 0">
+      OUT OF STOCK
+    </div>
+    
+    <!-- Low Stock Alert -->
+    <div class="position-absolute top-0 start-0 m-2 badge-custom badge-warning" 
+         *ngIf="product.stockQuantity > 0 && product.stockQuantity < 5">
+      Only {{ product.stockQuantity }} left!
+    </div>
+  </div>
+
+  <!-- Content -->
+  <mat-card-content class="pt-3 px-3 pb-2 flex-grow-1 d-flex flex-column">
+    <div class="small text-muted mb-1">{{ product.brand || 'General Store' }}</div>
+    <h3 class="fs-6 fw-bold mb-1 text-truncate" [title]="product.name">{{ product.name }}</h3>
+    <div class="small text-muted mb-2">{{ product.weight }} {{ product.unit }}</div>
+
+    <!-- Rating -->
+    <div class="d-flex align-items-center mb-2 small text-warning" *ngIf="product.rating > 0">
+      <mat-icon class="text-warning me-1" style="font-size: 16px; width: 16px; height: 16px;">star</mat-icon>
+      <span class="fw-bold text-dark me-1">{{ product.rating }}</span>
+      <span class="text-muted">({{ product.reviewCount }})</span>
+    </div>
+
+    <!-- Pricing and Add Button -->
+    <div class="mt-auto pt-2 d-flex align-items-center justify-content-between">
+      <div>
+        <ng-container *ngIf="product.discountPrice; else regularPrice">
+          <div class="fw-bold text-primary fs-5">Rs. {{ product.discountPrice }}</div>
+          <div class="small text-muted text-decoration-line-through">Rs. {{ product.price }}</div>
+        </ng-container>
+        <ng-template #regularPrice>
+          <div class="fw-bold text-dark fs-5">Rs. {{ product.price }}</div>
+        </ng-template>
+      </div>
+
+      <!-- Add button -->
+      <button mat-mini-fab 
+              color="primary" 
+              [disabled]="product.stockQuantity === 0"
+              (click)="addToCart($event)" 
+              matTooltip="Add to Cart">
+        <mat-icon>add</mat-icon>
+      </button>
+    </div>
+  </mat-card-content>
+</mat-card>

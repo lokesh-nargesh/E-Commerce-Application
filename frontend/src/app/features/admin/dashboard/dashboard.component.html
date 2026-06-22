@@ -1,0 +1,197 @@
+<app-navbar></app-navbar>
+
+<div class="container-fluid py-4 animate-fade-in-up">
+  <div class="row">
+    <!-- Admin Navigation Sidebar -->
+    <div class="col-lg-2 mb-4">
+      <mat-card class="premium-card p-3 shadow-sm bg-white border-0">
+        <div class="fw-bold text-uppercase small text-muted mb-3 px-2">Management</div>
+        <div class="d-flex flex-column gap-1">
+          <button mat-button class="text-start py-2 w-100 bg-primary bg-opacity-10 text-primary fw-bold" routerLink="/admin/dashboard">
+            <mat-icon class="me-2">dashboard</mat-icon> Dashboard
+          </button>
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/products">
+            <mat-icon class="me-2">shopping_bag</mat-icon> Products CRUD
+          </button>
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/categories">
+            <mat-icon class="me-2">category</mat-icon> Categories
+          </button>
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/orders">
+            <mat-icon class="me-2">receipt</mat-icon> Orders Tracking
+          </button>
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/coupons">
+            <mat-icon class="me-2">local_offer</mat-icon> Coupons CRUD
+          </button>
+        </div>
+      </mat-card>
+    </div>
+
+    <!-- Main Dashboard Workspace -->
+    <div class="col-lg-10" *ngIf="!loading">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="fs-3 fw-bold text-secondary mb-0">Admin Analytics Dashboard</h1>
+        <button mat-raised-button color="accent" (click)="loadDashboardSummary()">
+          <mat-icon class="me-1">refresh</mat-icon> Refresh Data
+        </button>
+      </div>
+
+      <!-- Loader -->
+      <div class="text-center py-5" *ngIf="loading || !summary">
+        <mat-spinner diameter="50" class="mx-auto"></mat-spinner>
+      </div>
+
+      <div *ngIf="summary" class="animate-fade-in-up">
+        <!-- 4 Numeric Metric Cards -->
+        <div class="row g-3 mb-4">
+          <!-- Customers -->
+          <div class="col-md-3">
+            <mat-card class="premium-card p-3 border-0 bg-white shadow-sm d-flex align-items-center flex-row gap-3">
+              <div class="rounded-3 bg-primary bg-opacity-10 p-3 text-primary">
+                <mat-icon style="font-size: 32px; width: 32px; height: 32px;">people</mat-icon>
+              </div>
+              <div>
+                <div class="text-muted small fw-bold text-uppercase">Total Customers</div>
+                <div class="fs-3 fw-bold text-dark">{{ summary.totalCustomers }}</div>
+              </div>
+            </mat-card>
+          </div>
+
+          <!-- Products -->
+          <div class="col-md-3">
+            <mat-card class="premium-card p-3 border-0 bg-white shadow-sm d-flex align-items-center flex-row gap-3">
+              <div class="rounded-3 bg-warning bg-opacity-10 p-3 text-warning">
+                <mat-icon style="font-size: 32px; width: 32px; height: 32px;">shopping_basket</mat-icon>
+              </div>
+              <div>
+                <div class="text-muted small fw-bold text-uppercase">Active Products</div>
+                <div class="fs-3 fw-bold text-dark">{{ summary.totalProducts }}</div>
+              </div>
+            </mat-card>
+          </div>
+
+          <!-- Orders -->
+          <div class="col-md-3">
+            <mat-card class="premium-card p-3 border-0 bg-white shadow-sm d-flex align-items-center flex-row gap-3">
+              <div class="rounded-3 bg-success bg-opacity-10 p-3 text-success">
+                <mat-icon style="font-size: 32px; width: 32px; height: 32px;">assignment</mat-icon>
+              </div>
+              <div>
+                <div class="text-muted small fw-bold text-uppercase">Total Orders</div>
+                <div class="fs-3 fw-bold text-dark">{{ summary.totalOrders }}</div>
+              </div>
+            </mat-card>
+          </div>
+
+          <!-- Revenue -->
+          <div class="col-md-3">
+            <mat-card class="premium-card p-3 border-0 bg-white shadow-sm d-flex align-items-center flex-row gap-3">
+              <div class="rounded-3 bg-danger bg-opacity-10 p-3 text-danger">
+                <mat-icon style="font-size: 32px; width: 32px; height: 32px;">monetization_on</mat-icon>
+              </div>
+              <div>
+                <div class="text-muted small fw-bold text-uppercase">Total Revenue</div>
+                <div class="fs-3 fw-bold text-dark">Rs. {{ summary.totalRevenue }}</div>
+              </div>
+            </mat-card>
+          </div>
+        </div>
+
+        <!-- Sales Chart Section (CSS bar chart) -->
+        <div class="row mb-4">
+          <div class="col-12">
+            <mat-card class="premium-card p-4 shadow-sm bg-white border-0">
+              <h2 class="fs-5 fw-bold text-secondary mb-4">Monthly Revenue Trends</h2>
+              
+              <!-- Responsive HTML Chart bars panel -->
+              <div class="d-flex align-items-end justify-content-around bg-light rounded px-3 pt-5 pb-3 border" style="height: 250px;">
+                <div class="d-flex flex-column align-items-center flex-grow-1" *ngFor="let month of getMonthlyKeys()">
+                  <!-- Tooltip pricing pop -->
+                  <div class="small fw-bold text-primary mb-2">Rs. {{ summary.monthlySales[month] }}</div>
+                  
+                  <!-- Responsive bar height -->
+                  <div class="w-50 rounded-top transition-all" 
+                       style="background: linear-gradient(180deg, var(--primary) 0%, #818cf8 100%);"
+                       [style.height]="getBarHeightPercent(summary.monthlySales[month])">
+                  </div>
+                  
+                  <div class="small text-muted fw-bold mt-2">{{ month }}</div>
+                </div>
+              </div>
+            </mat-card>
+          </div>
+        </div>
+
+        <div class="row">
+          <!-- Low Stock Warning Alerts list -->
+          <div class="col-lg-5 mb-4">
+            <mat-card class="premium-card p-3 shadow-sm bg-white border-0 h-100">
+              <h2 class="fs-5 fw-bold text-secondary mb-3 d-flex align-items-center justify-content-between">
+                <span>Low Stock Warnings</span>
+                <span class="badge-custom badge-danger small">{{ summary.lowStockProducts.length }} Alerts</span>
+              </h2>
+
+              <div class="text-center py-4" *ngIf="summary.lowStockProducts.length === 0">
+                <mat-icon class="text-success">check_circle_outline</mat-icon>
+                <p class="text-muted mt-2">All product inventory stock counts are healthy.</p>
+              </div>
+
+              <div class="d-flex flex-column gap-2" *ngIf="summary.lowStockProducts.length > 0">
+                <div class="p-2 border rounded d-flex align-items-center justify-content-between" *ngFor="let prod of summary.lowStockProducts">
+                  <div>
+                    <div class="small fw-bold text-secondary">{{ prod.name }}</div>
+                    <div class="small text-muted">Brand: {{ prod.brand }} | Packaging: {{ prod.weight }} {{ prod.unit }}</div>
+                  </div>
+                  <span class="badge-custom badge-danger">Stock: {{ prod.stockQuantity }}</span>
+                </div>
+              </div>
+            </mat-card>
+          </div>
+
+          <!-- Recent Orders list -->
+          <div class="col-lg-7 mb-4">
+            <mat-card class="premium-card p-3 shadow-sm bg-white border-0 h-100">
+              <h2 class="fs-5 fw-bold text-secondary mb-3">Recent Orders</h2>
+
+              <div class="text-center py-4" *ngIf="summary.recentOrders.length === 0">
+                <p class="text-muted">No orders placed recently.</p>
+              </div>
+
+              <div class="table-responsive" *ngIf="summary.recentOrders.length > 0">
+                <table class="table align-middle table-hover small">
+                  <thead>
+                    <tr class="table-light">
+                      <th>Order ID</th>
+                      <th>Method</th>
+                      <th>Status</th>
+                      <th>Final Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let ord of summary.recentOrders" class="cursor-pointer" routerLink="/admin/orders">
+                      <td class="fw-bold">#{{ ord.id }}</td>
+                      <td>{{ ord.paymentMethod }}</td>
+                      <td>
+                        <span class="badge-custom" 
+                              [ngClass]="{
+                                'badge-success': ord.status === 'DELIVERED',
+                                'badge-danger': ord.status === 'CANCELLED',
+                                'badge-warning': ord.status !== 'DELIVERED' && ord.status !== 'CANCELLED'
+                              }">
+                          {{ ord.status }}
+                        </span>
+                      </td>
+                      <td class="fw-bold text-primary">Rs. {{ ord.finalAmount }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </mat-card>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<app-footer></app-footer>

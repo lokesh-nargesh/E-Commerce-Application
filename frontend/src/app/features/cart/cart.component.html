@@ -1,0 +1,157 @@
+<app-navbar></app-navbar>
+
+<div class="container py-5 animate-fade-in-up">
+  <h1 class="fs-3 fw-bold text-secondary mb-4">Your Shopping Cart</h1>
+
+  <!-- Loader -->
+  <div class="text-center py-5" *ngIf="loading">
+    <mat-spinner diameter="50" class="mx-auto"></mat-spinner>
+    <p class="mt-2 text-muted">Calculating subtotals...</p>
+  </div>
+
+  <!-- Empty Cart -->
+  <div class="text-center py-5" *ngIf="!loading && (!cart || cart.items.length === 0)">
+    <mat-icon style="font-size: 80px; width: 80px; height: 80px;" class="text-muted mb-3">shopping_cart</mat-icon>
+    <h2 class="fs-4 fw-bold text-secondary">Your Cart is Empty</h2>
+    <p class="text-muted mb-4">You have no items in your shopping cart. Add items from the shop catalog.</p>
+    <button mat-raised-button color="primary" routerLink="/products">Shop Grocery staples</button>
+  </div>
+
+  <div class="row" *ngIf="!loading && cart && cart.items.length > 0">
+    <!-- Left: Cart Items List -->
+    <div class="col-lg-8 mb-4">
+      <mat-card class="premium-card p-3 shadow-sm mb-3">
+        <div class="d-flex align-items-center justify-content-between border-bottom pb-2 mb-3">
+          <span class="fw-bold text-secondary">{{ cart.items.length }} Items</span>
+          <button mat-button color="warn" (click)="clearCart()">Clear All Items</button>
+        </div>
+
+        <div class="d-flex flex-column gap-3">
+          <div class="row align-items-center border-bottom pb-3" *ngFor="let item of cart.items">
+            <!-- Product image -->
+            <div class="col-3 col-md-2">
+              <img [src]="item.imageUrl ? item.imageUrl : 'https://placehold.co/100x100?text=Groceries'" 
+                   [alt]="item.productName" 
+                   class="img-fluid rounded border bg-white" 
+                   style="max-height: 80px; object-fit: contain;">
+            </div>
+            
+            <!-- Details -->
+            <div class="col-9 col-md-4">
+              <h3 class="fs-6 fw-bold mb-1">{{ item.productName }}</h3>
+              <div class="small text-muted">{{ item.brand || 'General Store' }}</div>
+              <div class="small text-muted">{{ item.weight }} {{ item.unit }}</div>
+            </div>
+
+            <!-- Qty adjustments -->
+            <div class="col-6 col-md-3 mt-3 mt-md-0">
+              <div class="d-flex align-items-center border rounded-pill bg-white px-2 py-1 justify-content-between" style="width: 120px;">
+                <button mat-icon-button class="mat-icon-button-sm" (click)="updateQuantity(item, item.quantity - 1)" [disabled]="item.quantity <= 1">
+                  <mat-icon>remove</mat-icon>
+                </button>
+                <span class="fw-bold">{{ item.quantity }}</span>
+                <button mat-icon-button class="mat-icon-button-sm" (click)="updateQuantity(item, item.quantity + 1)">
+                  <mat-icon>add</mat-icon>
+                </button>
+              </div>
+            </div>
+
+            <!-- Price -->
+            <div class="col-4 col-md-2 mt-3 mt-md-0 text-end">
+              <ng-container *ngIf="item.discountPrice; else regularItemPrice">
+                <div class="fw-bold text-primary">Rs. {{ item.discountPrice * item.quantity }}</div>
+                <div class="small text-muted text-decoration-line-through">Rs. {{ item.price * item.quantity }}</div>
+              </ng-container>
+              <ng-template #regularItemPrice>
+                <div class="fw-bold text-dark">Rs. {{ item.price * item.quantity }}</div>
+              </ng-template>
+            </div>
+
+            <!-- Delete -->
+            <div class="col-2 col-md-1 mt-3 mt-md-0 text-end">
+              <button mat-icon-button color="warn" (click)="removeItem(item)">
+                <mat-icon>delete_outline</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+      </mat-card>
+    </div>
+
+    <!-- Right: Order Summary Panel -->
+    <div class="col-lg-4">
+      <!-- Coupon Section -->
+      <mat-card class="premium-card p-3 shadow-sm mb-3 bg-light">
+        <h2 class="fs-6 fw-bold text-secondary mb-2">Apply Coupon Code</h2>
+        
+        <div class="d-flex gap-2" *ngIf="!appliedCoupon">
+          <input type="text" 
+                 [(ngModel)]="couponCode" 
+                 placeholder="e.g. WELCOME100" 
+                 class="form-control form-control-sm text-uppercase">
+          <button mat-raised-button 
+                  color="accent" 
+                  (click)="applyCoupon()"
+                  [disabled]="!couponCode.trim() || validatingCoupon">
+            Apply
+          </button>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between alert alert-success py-2 px-3 mb-0 mt-1" *ngIf="appliedCoupon">
+          <div>
+            <div class="small fw-bold">{{ appliedCoupon.code }} Applied</div>
+            <div class="small text-muted" *ngIf="appliedCoupon.type === 'PERCENTAGE'">{{ appliedCoupon.value }}% OFF</div>
+            <div class="small text-muted" *ngIf="appliedCoupon.type === 'FLAT'">Rs. {{ appliedCoupon.value }} FLAT discount</div>
+          </div>
+          <button mat-icon-button color="warn" (click)="removeCoupon()">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      </mat-card>
+
+      <!-- Receipt summary -->
+      <mat-card class="premium-card p-3 shadow-sm mb-3">
+        <h2 class="fs-5 fw-bold text-secondary mb-3 border-bottom pb-2">Order Summary</h2>
+        
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">Bag Subtotal</span>
+          <span class="fw-bold">Rs. {{ cart.subtotal }}</span>
+        </div>
+
+        <div class="d-flex justify-content-between mb-2 text-success" *ngIf="cart.discountApplied > 0">
+          <span>Bag Discount / Savings</span>
+          <span class="fw-bold">- Rs. {{ cart.discountApplied }}</span>
+        </div>
+
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">GST / Tax (5%)</span>
+          <span class="fw-bold">Rs. {{ cart.tax }}</span>
+        </div>
+
+        <div class="d-flex justify-content-between mb-3">
+          <span class="text-muted">Delivery Charges</span>
+          <span class="fw-bold text-success" *ngIf="cart.deliveryCharge === 0">FREE</span>
+          <span class="fw-bold" *ngIf="cart.deliveryCharge > 0">Rs. {{ cart.deliveryCharge }}</span>
+        </div>
+
+        <div class="alert alert-info py-2 small mb-3" *ngIf="cart.subtotal - cart.discount < 500">
+          Add <strong>Rs. {{ 500 - (cart.subtotal - cart.discount) }}</strong> more to your order to get **FREE Delivery**!
+        </div>
+
+        <div class="d-flex justify-content-between border-top pt-2 mb-4 fs-5 fw-bold text-secondary">
+          <span>Total Amount</span>
+          <span class="text-primary">Rs. {{ cart.finalAmount }}</span>
+        </div>
+
+        <button mat-raised-button 
+                color="primary" 
+                class="w-100 py-3 fs-6 gradient-primary" 
+                (click)="checkout()">
+          Proceed to Checkout <mat-icon class="ms-1">arrow_forward</mat-icon>
+        </button>
+      </mat-card>
+    </div>
+  </div>
+</div>
+
+<app-footer></app-footer>

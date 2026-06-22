@@ -1,0 +1,300 @@
+<app-navbar></app-navbar>
+
+<div class="container py-5 animate-fade-in-up">
+  <div class="row">
+    <!-- Left Side: Checkout Wizard Steps -->
+    <div class="col-lg-8 mb-4">
+      <!-- Step Headers -->
+      <div class="d-flex justify-content-between mb-4 border-bottom pb-2">
+        <div class="pb-2 fw-bold text-uppercase border-bottom border-primary border-3"
+             [ngClass]="{'text-primary border-primary border-3': currentStep === 'address', 'text-muted border-0': currentStep !== 'address'}">
+          1. Shipping Address
+        </div>
+        <div class="pb-2 fw-bold text-uppercase"
+             [ngClass]="{'text-primary border-bottom border-primary border-3': currentStep === 'summary', 'text-muted border-0': currentStep !== 'summary'}">
+          2. Order Summary
+        </div>
+        <div class="pb-2 fw-bold text-uppercase"
+             [ngClass]="{'text-primary border-bottom border-primary border-3': currentStep === 'payment', 'text-muted border-0': currentStep !== 'payment'}">
+          3. Payment Method
+        </div>
+      </div>
+
+      <!-- Step 1: Address Selection -->
+      <div *ngIf="currentStep === 'address'">
+        <mat-card class="premium-card p-4 shadow-sm mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="fs-5 fw-bold text-secondary mb-0">Select Delivery Location</h2>
+            <button mat-raised-button color="accent" (click)="showAddressForm = !showAddressForm" *ngIf="!showAddressForm">
+              Add New Address
+            </button>
+            <button mat-button color="warn" (click)="showAddressForm = false" *ngIf="showAddressForm">
+              Cancel
+            </button>
+          </div>
+
+          <!-- Add Address Form -->
+          <div class="card p-3 bg-light border-0 mb-4" *ngIf="showAddressForm">
+            <h3 class="fs-6 fw-bold mb-3 text-secondary">New Address Details</h3>
+            <form [formGroup]="addressForm" (ngSubmit)="saveAddress()">
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>House/Flat/Shop Number</mat-label>
+                    <input matInput formControlName="houseNumber" required>
+                  </mat-form-field>
+                </div>
+                <div class="col-md-6 mb-3">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>Street name / Locality</mat-label>
+                    <input matInput formControlName="street" required>
+                  </mat-form-field>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>Landmark (Optional)</mat-label>
+                    <input matInput formControlName="landmark">
+                  </mat-form-field>
+                </div>
+                <div class="col-md-6 mb-3">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>Pincode (6 digits)</mat-label>
+                    <input matInput formControlName="pincode" required>
+                  </mat-form-field>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>City</mat-label>
+                    <input matInput formControlName="city" required>
+                  </mat-form-field>
+                </div>
+                <div class="col-md-6 mb-3">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>State</mat-label>
+                    <input matInput formControlName="state" required>
+                  </mat-form-field>
+                </div>
+              </div>
+              <div class="mb-3">
+                <mat-checkbox formControlName="isDefault">Set as Default Delivery Address</mat-checkbox>
+              </div>
+
+              <button mat-raised-button color="primary" type="submit" [disabled]="addressForm.invalid" class="w-100 py-2">
+                Save and Select Address
+              </button>
+            </form>
+          </div>
+
+          <!-- Saved Address List -->
+          <div *ngIf="!showAddressForm">
+            <div class="text-center py-4" *ngIf="addresses.length === 0">
+              <mat-icon class="text-muted">location_on</mat-icon>
+              <p class="text-muted mt-2">No saved addresses found. Please add a shipping location.</p>
+            </div>
+
+            <div class="d-flex flex-column gap-3" *ngIf="addresses.length > 0">
+              <label class="border p-3 rounded cursor-pointer d-flex align-items-start gap-3 bg-white" 
+                     [ngClass]="{'border-primary bg-light bg-opacity-10': selectedAddressId === addr.id}"
+                     *ngFor="let addr of addresses">
+                <input type="radio" 
+                       name="selectedAddress" 
+                       [value]="addr.id" 
+                       [(ngModel)]="selectedAddressId" 
+                       class="mt-1">
+                <div>
+                  <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                    {{ addr.houseNumber }}, {{ addr.street }}
+                    <span class="badge-custom badge-info small" *ngIf="addr.isDefault">Default</span>
+                  </div>
+                  <div class="small text-muted" *ngIf="addr.landmark">Landmark: {{ addr.landmark }}</div>
+                  <div class="small text-muted">{{ addr.city }}, {{ addr.state }} - {{ addr.pincode }}</div>
+                </div>
+              </label>
+            </div>
+          </div>
+        </mat-card>
+
+        <button mat-raised-button 
+                color="primary" 
+                class="w-100 py-3 fs-6 gradient-primary" 
+                (click)="nextStep('summary')"
+                [disabled]="!selectedAddressId">
+          Proceed to Order Summary
+        </button>
+      </div>
+
+      <!-- Step 2: Order Summary -->
+      <div *ngIf="currentStep === 'summary'">
+        <mat-card class="premium-card p-4 shadow-sm mb-4">
+          <h2 class="fs-5 fw-bold text-secondary mb-3 border-bottom pb-2">Review Your Items</h2>
+          <div class="d-flex flex-column gap-3" *ngIf="cart">
+            <div class="row align-items-center border-bottom pb-2" *ngFor="let item of cart.items">
+              <div class="col-2">
+                <img [src]="item.imageUrl ? item.imageUrl : 'https://placehold.co/80x80?text=Groceries'" 
+                     [alt]="item.productName" 
+                     class="img-fluid rounded border" 
+                     style="max-height: 50px; object-fit: contain;">
+              </div>
+              <div class="col-6">
+                <h3 class="fs-6 fw-bold mb-0">{{ item.productName }}</h3>
+                <div class="small text-muted">{{ item.quantity }} x Rs. {{ item.discountPrice || item.price }}</div>
+              </div>
+              <div class="col-4 text-end fw-bold text-secondary">
+                Rs. {{ (item.discountPrice || item.price) * item.quantity }}
+              </div>
+            </div>
+          </div>
+        </mat-card>
+
+        <div class="d-flex gap-3">
+          <button mat-button class="border py-3 flex-grow-1" (click)="nextStep('address')">
+            Back to Address
+          </button>
+          <button mat-raised-button 
+                  color="primary" 
+                  class="py-3 flex-grow-1 gradient-primary" 
+                  (click)="nextStep('payment')">
+            Proceed to Payment Details
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 3: Payment Selection -->
+      <div *ngIf="currentStep === 'payment'">
+        <mat-card class="premium-card p-4 shadow-sm mb-4">
+          <h2 class="fs-5 fw-bold text-secondary mb-3 border-bottom pb-2">Select Mock Payment</h2>
+          
+          <div class="d-flex flex-column gap-3 mb-4">
+            <!-- COD -->
+            <label class="border p-3 rounded cursor-pointer d-flex align-items-center gap-3 bg-white"
+                   [ngClass]="{'border-primary bg-light bg-opacity-10': paymentMethod === 'COD'}">
+              <input type="radio" name="paymentMethod" value="COD" [(ngModel)]="paymentMethod">
+              <div>
+                <div class="fw-bold text-dark">Cash on Delivery (COD)</div>
+                <div class="small text-muted">Pay with cash when items reach your home.</div>
+              </div>
+            </label>
+
+            <!-- UPI -->
+            <label class="border p-3 rounded cursor-pointer d-flex align-items-start gap-3 bg-white"
+                   [ngClass]="{'border-primary bg-light bg-opacity-10': paymentMethod === 'UPI'}">
+              <input type="radio" name="paymentMethod" value="UPI" [(ngModel)]="paymentMethod" class="mt-1">
+              <div class="flex-grow-1">
+                <div class="fw-bold text-dark">Mock UPI Payments (Instant confirmation)</div>
+                <div class="small text-muted mb-2">Simulate UPI apps. Enter a fake UPI ID to validate.</div>
+                
+                <div *ngIf="paymentMethod === 'UPI'" class="mt-2 animate-fade-in-up">
+                  <label class="form-label small text-muted fw-bold">Enter UPI ID (e.g. name&#64;upi)</label>
+                  <input type="text" 
+                         [(ngModel)]="upiId" 
+                         name="upiId" 
+                         placeholder="e.g. testuser@okaxis" 
+                         class="form-control form-control-sm" 
+                         style="max-width: 300px;">
+                </div>
+              </div>
+            </label>
+
+            <!-- CARD -->
+            <label class="border p-3 rounded cursor-pointer d-flex align-items-start gap-3 bg-white"
+                   [ngClass]="{'border-primary bg-light bg-opacity-10': paymentMethod === 'CARD'}">
+              <input type="radio" name="paymentMethod" value="CARD" [(ngModel)]="paymentMethod" class="mt-1">
+              <div class="flex-grow-1">
+                <div class="fw-bold text-dark">Mock Credit / Debit Cards</div>
+                <div class="small text-muted mb-2">Simulate credit cards. Input a fake card for validation.</div>
+                
+                <div *ngIf="paymentMethod === 'CARD'" class="mt-2 animate-fade-in-up">
+                  <div class="row g-2" style="max-width: 400px;">
+                    <div class="col-12">
+                      <label class="form-label small text-muted fw-bold">16-Digit Card Number</label>
+                      <input type="text" 
+                             [(ngModel)]="cardNumber" 
+                             name="cardNumber" 
+                             maxlength="16" 
+                             placeholder="4111222233334444" 
+                             class="form-control form-control-sm">
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label small text-muted fw-bold">Expiry Date</label>
+                      <input type="text" 
+                             [(ngModel)]="expiryDate" 
+                             name="expiryDate" 
+                             placeholder="MM/YY" 
+                             class="form-control form-control-sm">
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label small text-muted fw-bold">CVV (3 digits)</label>
+                      <input type="password" 
+                             [(ngModel)]="cvv" 
+                             name="cvv" 
+                             maxlength="3" 
+                             placeholder="123" 
+                             class="form-control form-control-sm">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </label>
+          </div>
+        </mat-card>
+
+        <div class="d-flex gap-3">
+          <button mat-button class="border py-3 flex-grow-1" (click)="nextStep('summary')">
+            Back to Summary
+          </button>
+          <button mat-raised-button 
+                  color="accent" 
+                  class="py-3 flex-grow-1" 
+                  (click)="onSubmitOrder()"
+                  [disabled]="placingOrder">
+            <span *ngIf="!placingOrder">Confirm & Place Order</span>
+            <mat-spinner diameter="24" *ngIf="placingOrder" class="mx-auto"></mat-spinner>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Side: Order Summary Panel -->
+    <div class="col-lg-4" *ngIf="cart">
+      <mat-card class="premium-card p-3 shadow-sm mb-3">
+        <h2 class="fs-5 fw-bold text-secondary mb-3 border-bottom pb-2">Price Details</h2>
+        
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">Subtotal</span>
+          <span class="fw-bold">Rs. {{ cart.subtotal }}</span>
+        </div>
+
+        <div class="d-flex justify-content-between mb-2 text-success" *ngIf="cart.discountApplied > 0">
+          <span>Total Savings</span>
+          <span class="fw-bold">- Rs. {{ cart.discountApplied }}</span>
+        </div>
+
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">GST / Tax (5%)</span>
+          <span class="fw-bold">Rs. {{ cart.tax }}</span>
+        </div>
+
+        <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
+          <span class="text-muted">Delivery Charges</span>
+          <span class="fw-bold text-success" *ngIf="cart.deliveryCharge === 0">FREE</span>
+          <span class="fw-bold" *ngIf="cart.deliveryCharge > 0">Rs. {{ cart.deliveryCharge }}</span>
+        </div>
+
+        <div class="d-flex justify-content-between mb-2 fs-5 fw-bold text-secondary">
+          <span>Amount Payable</span>
+          <span class="text-primary">Rs. {{ cart.finalAmount }}</span>
+        </div>
+
+        <div class="badge-custom bg-light text-muted small mt-2 w-100 text-center py-2 border" *ngIf="couponCode">
+          Applied Code: <strong>{{ couponCode }}</strong>
+        </div>
+      </mat-card>
+    </div>
+  </div>
+</div>
+
+<app-footer></app-footer>

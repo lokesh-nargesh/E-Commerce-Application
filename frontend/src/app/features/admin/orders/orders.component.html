@@ -1,0 +1,159 @@
+<app-navbar></app-navbar>
+
+<div class="container-fluid py-4 animate-fade-in-up">
+  <div class="row">
+    <!-- Admin Sidebar -->
+    <div class="col-lg-2 mb-4">
+      <mat-card class="premium-card p-3 shadow-sm bg-white border-0">
+        <div class="fw-bold text-uppercase small text-muted mb-3 px-2">Management</div>
+        <div class="d-flex flex-column gap-1">
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/dashboard">
+            <mat-icon class="me-2">dashboard</mat-icon> Dashboard
+          </button>
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/products">
+            <mat-icon class="me-2">shopping_bag</mat-icon> Products CRUD
+          </button>
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/categories">
+            <mat-icon class="me-2">category</mat-icon> Categories
+          </button>
+          <button mat-button class="text-start py-2 w-100 bg-primary bg-opacity-10 text-primary fw-bold" routerLink="/admin/orders">
+            <mat-icon class="me-2">receipt</mat-icon> Orders Tracking
+          </button>
+          <button mat-button class="text-start py-2 w-100" routerLink="/admin/coupons">
+            <mat-icon class="me-2">local_offer</mat-icon> Coupons CRUD
+          </button>
+        </div>
+      </mat-card>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="col-lg-10">
+      <div class="row">
+        <!-- Orders Logs table -->
+        <div class="col-lg-7 mb-4">
+          <mat-card class="premium-card p-3 shadow-sm bg-white border-0 h-100">
+            <h2 class="fs-5 fw-bold text-secondary mb-3 border-bottom pb-2">Customer Order Logs</h2>
+
+            <div class="text-center py-5" *ngIf="loading">
+              <mat-spinner diameter="40" class="mx-auto"></mat-spinner>
+            </div>
+
+            <div class="text-center py-5" *ngIf="!loading && orders.length === 0">
+              <p class="text-muted">No orders found in store history logs.</p>
+            </div>
+
+            <div class="table-responsive" *ngIf="!loading && orders.length > 0">
+              <table class="table table-hover align-middle small mb-0">
+                <thead>
+                  <tr class="table-light text-uppercase text-muted">
+                    <th>Order</th>
+                    <th>Date</th>
+                    <th>Final Amount</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let ord of orders" 
+                      class="cursor-pointer" 
+                      [ngClass]="{'table-primary': selectedOrder?.id === ord.id}"
+                      (click)="viewOrderDetails(ord)">
+                    <td class="fw-bold">#{{ ord.id }}</td>
+                    <td>{{ ord.createdDate | date: 'short' }}</td>
+                    <td class="fw-bold text-primary">Rs. {{ ord.finalAmount }}</td>
+                    <td>
+                      <!-- Dropdown to edit status immediately in row -->
+                      <select [value]="ord.status" 
+                              (change)="onStatusChange(ord.id, $event)" 
+                              (click)="$event.stopPropagation()"
+                              class="form-select form-select-sm"
+                              style="width: 140px; font-size: 0.75rem;">
+                        <option *ngFor="let opt of statusOptions" [value]="opt">{{ opt }}</option>
+                      </select>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="border-top mt-3" *ngIf="orders.length > 0">
+              <mat-paginator [length]="totalElements"
+                             [pageSize]="pageSize"
+                             [pageSizeOptions]="[5, 10, 20]"
+                             [pageIndex]="currentPage"
+                             (page)="onPageChange($event)">
+              </mat-paginator>
+            </div>
+          </mat-card>
+        </div>
+
+        <!-- Order details panel -->
+        <div class="col-lg-5 mb-4">
+          <mat-card class="premium-card p-3 shadow-sm bg-white border-0 h-100">
+            <h2 class="fs-5 fw-bold text-secondary mb-3 border-bottom pb-2">Receipt Details</h2>
+
+            <div class="text-center py-5" *ngIf="!selectedOrder">
+              <mat-icon style="font-size: 50px; width: 50px; height: 50px;" class="text-muted mb-2">assignment</mat-icon>
+              <p class="text-muted">Click an order row from the table on the left to review invoice receipts, address details, and items.</p>
+            </div>
+
+            <div *ngIf="selectedOrder" class="animate-fade-in-up">
+              <!-- Receipt header info -->
+              <div class="alert alert-info py-2 small d-flex justify-content-between mb-3">
+                <span>Order #<strong>{{ selectedOrder.id }}</strong></span>
+                <span>Payment: <strong>{{ selectedOrder.paymentStatus }} ({{ selectedOrder.paymentMethod }})</strong></span>
+              </div>
+
+              <!-- Address detail -->
+              <div class="mb-3 border-bottom pb-2">
+                <div class="fw-bold small text-muted text-uppercase mb-1">Shipping Coordinates:</div>
+                <div class="small fw-bold text-secondary">
+                  {{ selectedOrder.shippingAddress.houseNumber }}, {{ selectedOrder.shippingAddress.street }}
+                </div>
+                <div class="small text-muted">
+                  {{ selectedOrder.shippingAddress.city }}, {{ selectedOrder.shippingAddress.state }} - {{ selectedOrder.shippingAddress.pincode }}
+                </div>
+              </div>
+
+              <!-- Items -->
+              <div class="mb-3 border-bottom pb-2">
+                <div class="fw-bold small text-muted text-uppercase mb-2">Items Ordered:</div>
+                <div class="d-flex align-items-center justify-content-between mb-2 small border-bottom border-light pb-1" *ngFor="let item of selectedOrder.items">
+                  <div class="flex-grow-1 text-secondary">
+                    {{ item.productName }} <span class="text-muted small">({{ item.weight }} {{ item.unit }})</span> x{{ item.quantity }}
+                  </div>
+                  <div class="fw-bold text-dark">Rs. {{ item.price * item.quantity }}</div>
+                </div>
+              </div>
+
+              <!-- Calculations -->
+              <div class="small text-muted">
+                <div class="d-flex justify-content-between mb-1">
+                  <span>Bag Subtotal</span>
+                  <span>Rs. {{ selectedOrder.subtotal }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1 text-success" *ngIf="selectedOrder.discount > 0">
+                  <span>Discount / Savings</span>
+                  <span>- Rs. {{ selectedOrder.discount }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                  <span>Tax (5%)</span>
+                  <span>Rs. {{ selectedOrder.tax }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                  <span>Delivery Charges</span>
+                  <span>Rs. {{ selectedOrder.deliveryCharge }}</span>
+                </div>
+                <div class="d-flex justify-content-between border-top pt-1 fs-6 fw-bold text-secondary">
+                  <span>Total Amount Paid</span>
+                  <span class="text-primary">Rs. {{ selectedOrder.finalAmount }}</span>
+                </div>
+              </div>
+            </div>
+          </mat-card>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<app-footer></app-footer>
